@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  version: 1.0.0
+  title: api-capitec-statement-core-integration
+  description: API documentation for STATEMENT Integration
+  termsOfService: 'https://capitec.co.za'
+  contact:
+    email: lesmaribe@gmail.com
+  license:
+    url: 'https://capitec.co.za'
+    name: Private
+servers:
+  - url: 'http://localhost:8080/statement-core'
+    description: Statement Core Local
+paths:
+  /api/v1/hello:
+    get:
+      summary: Health check endpoint
+      description: Returns a greeting message.
+      operationId: getHello
+      tags:
+        - Hello
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HelloResponse'
+  /statement/{id}/download:
+    get:
+      summary: Download a customer statement (PDF)
+      description: >
+        Provides a secure, time-limited download link for a customer statement.
+        Requires a signed JWT token as query parameter. The token encodes the
+        customerId, statementId, and expiry time. The endpoint validates the token,
+        ensures the requesting principal matches the customerId, and streams the PDF.
+      operationId: downloadStatement
+      tags:
+        - Statement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique statement identifier
+          schema:
+            type: string
+            example: f6c5167e-97b0-4dd0-8959-ddad807244ce
+        - name: token
+          in: query
+          required: true
+          description: Signed JWT token containing statementId, customerId, and expiry
+          schema:
+            type: string
+            format: jwt
+      responses:
+        '200':
+          description: PDF file successfully returned
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Unauthorized - invalid or expired token
+        '403':
+          description: Forbidden - token does not match authenticated customer
+        '404':
+          description: Statement not found for this customer
+  /statement/request:
+    post:
+      summary: Generate customer statement for selected months and return a download link.
+      description: Generate customer statement.
+      operationId: generateStatement
+      tags:
+        - Statement
+      parameters:
+        - name: customerId
+          in: header
+          required: true
+          description: Unique identifier of the customer requesting the statement.
+          schema:
+            type: string
+            example: 'ABC-0001'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementRequest'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementResponse'
+        '400':
+          description: Invalid request payload
+        '401':
+          description: Unauthorized - missing or invalid OAuth2 token
+        '403':
+          description: Forbidden - insufficient scope
+tags:
+  - name: Hello
+    description: Health check and greeting endpoints
+  - name: Statement
+    description: Customer statement generation endpoints
+externalDocs:
+  url: 'https://swagger.io'
+  description: Find out more about Swagger
+components:
+  schemas:
+    HelloResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: 'Hello, World!'
+    StatementRequest:
+      type: object
+      required:
+        - fromDate
+        - toDate
+        - deliveryMethod
+      properties:
+        fromDate:
+          type: string
+          format: date
+          example: '2026-03-01'
+        toDate:
+          type: string
+          format: date
+          example: '2026-05-31'
+        deliveryMethod:
+          type: string
+          enum: [ONLINE, EMAIL]
+          example: 'ONLINE'
+    StatementResponse:
+      type: object
+      properties:
+        statementId:
+          type: string
+          example: '2026-03-01_to_2026-05-31'
+        downloadUrl:
+          type: string
+          format: uri
+          example: 'https://storage.example.com/signed-url.pdf?expires=1685724000'
+        expiresAt:
+          type: string
+          format: date-time
+          example: '2026-06-01T11:45:00Z'

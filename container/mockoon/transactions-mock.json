@@ -1,0 +1,66 @@
+{
+  "uuid": "a1b2c3d4-0000-0000-0000-000000000001",
+  "lastMigration": 33,
+  "name": "Transactions Mock",
+  "endpointPrefix": "",
+  "latency": 0,
+  "port": 3000,
+  "hostname": "0.0.0.0",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "a1b2c3d4-0000-0000-0000-000000000002",
+      "type": "http",
+      "documentation": "Get transactions for a customer within a date range",
+      "method": "get",
+      "endpoint": "transactions",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-0000-0000-0000-000000000003",
+          "body": "{\n  \"transactions\": [\n    { \"date\": \"2026-03-01\", \"description\": \"ATM Withdrawal\", \"amount\": -500 },\n    { \"date\": \"2026-03-05\", \"description\": \"Salary Deposit\", \"amount\": 15000 }\n  ]\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Success",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    }
+  ],
+  "rootChildren": [
+    { "type": "route", "uuid": "a1b2c3d4-0000-0000-0000-000000000002" }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    { "key": "Content-Type", "value": "application/json" }
+  ],
+  "proxyReqHeaders": [{ "key": "", "value": "" }],
+  "proxyResHeaders": [{ "key": "", "value": "" }],
+  "data": [],
+  "callbacks": []
+}

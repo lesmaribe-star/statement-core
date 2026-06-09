@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  mockoon-transactions:
+    image: mockoon/cli:latest
+    container_name: mockoon-transactions
+    command: [ "--data", "/data/transactions-mock.json", "--port", "3000" ]
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./mockoon:/data:ro
+    restart: unless-stopped

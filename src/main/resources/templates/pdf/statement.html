@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Customer Statement</title>
+    <style>
+        @page { size: A4; margin: 30mm 20mm; }
+        body  { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; color: #222; }
+        h1    { color: #21409a; margin-bottom: 4px; }
+        .meta { color: #555; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th    { background: #21409a; color: #fff; text-align: left; padding: 8px; }
+        td    { padding: 6px 8px; border-bottom: 1px solid #ddd; }
+        td.amount { text-align: right; }
+        .debit  { color: #b00020; }
+        .credit { color: #2e7d32; }
+        .total  { margin-top: 20px; text-align: right; font-weight: bold; font-size: 12pt; }
+    </style>
+</head>
+<body>
+
+<h1>Customer Statement</h1>
+<div class="meta">
+    <div><strong>Customer ID:</strong> <span th:text="${customerId}">ABC-0001</span></div>
+    <div><strong>Period:</strong>
+        <span th:text="${#temporals.format(fromDate, 'yyyy-MM-dd')}">2026-03-01</span>
+        to
+        <span th:text="${#temporals.format(toDate,   'yyyy-MM-dd')}">2026-05-31</span>
+    </div>
+    <div><strong>Generated:</strong>
+        <span th:text="${#temporals.format(generatedAt, 'yyyy-MM-dd HH:mm')}">2026-06-01 15:30</span>
+    </div>
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th style="width:20%">Date</th>
+        <th>Description</th>
+        <th style="width:20%; text-align:right;">Amount</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="tx : ${transactions}">
+        <td th:text="${#temporals.format(tx.date, 'yyyy-MM-dd')}">2026-03-01</td>
+        <td th:text="${tx.description}">ATM Withdrawal</td>
+        <td class="amount"
+            th:classappend="${tx.amount < 0} ? ' debit' : ' credit'"
+            th:text="${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 2, 'POINT')}">-500.00</td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(transactions)}">
+        <td colspan="3" style="text-align:center; color:#888;">No transactions in this period.</td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

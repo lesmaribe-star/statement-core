@@ -1,0 +1,91 @@
+openapi: 3.0.3
+info:
+  version: 1.0.0
+  title: api-transactions-integration
+  description: API documentation for the Transactions service (mocked via Mockoon).
+  termsOfService: 'https://capitec.co.za'
+  contact:
+    email: lesmaribe@gmail.com
+  license:
+    url: 'https://capitec.co.za'
+    name: Private
+servers:
+  - url: 'http://localhost:3000'
+    description: Mockoon Transactions Local
+paths:
+  /transactions:
+    get:
+      summary: Retrieve customer transactions within a date range.
+      description: Returns a list of transactions for the specified customer between fromDate and toDate.
+      operationId: getTransactions
+      tags:
+        - Transactions
+      parameters:
+        - name: fromDate
+          in: query
+          required: true
+          description: Start date of the transaction window (inclusive).
+          schema:
+            type: string
+            format: date
+            example: '2026-03-01'
+        - name: toDate
+          in: query
+          required: true
+          description: End date of the transaction window (inclusive).
+          schema:
+            type: string
+            format: date
+            example: '2026-05-31'
+        - name: customerId
+          in: query
+          required: true
+          description: Unique identifier of the customer.
+          schema:
+            type: string
+            example: 'ABC-0001'
+      responses:
+        '200':
+          description: Successful response containing the customer's transactions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionsResponse'
+        '400':
+          description: Invalid or missing query parameters.
+        '404':
+          description: No transactions found for the given customer and date range.
+tags:
+  - name: Transactions
+    description: Customer transactions retrieval endpoints
+externalDocs:
+  url: 'https://swagger.io'
+  description: Find out more about Swagger
+components:
+  schemas:
+    TransactionsResponse:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+    Transaction:
+      type: object
+      required:
+        - date
+        - description
+        - amount
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-03-01'
+        description:
+          type: string
+          example: 'ATM Withdrawal'
+        amount:
+          type: number
+          format: double
+          description: Transaction amount. Negative for debits, positive for credits. I'M AWARE THAT THIS IS NOT A BEST PRACTICE, BUT IT'S FOR DEMONSTRATION PURPOSES ONLY.
+          example: -500

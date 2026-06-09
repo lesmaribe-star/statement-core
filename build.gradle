@@ -1,0 +1,186 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.0.6'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id "org.openapi.generator" version "7.5.0"
+    id 'com.google.cloud.tools.jib' version '3.4.3'
+    id 'jacoco'
+}
+
+group = 'za.co.capitec'
+version = '0.0.1-SNAPSHOT'
+description = 'statement-core'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+jacocoTestReport {
+    dependsOn test // run tests before generating report
+
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+        html.outputLocation.set(layout.buildDirectory.dir("jacocoHtml"))
+    }
+
+    classDirectories.setFrom(
+            fileTree(layout.buildDirectory.dir("classes/java/main")) {
+                include("za/co/capitec/**/service/**")
+            }
+    )
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            includes = [
+                    "za.co.capitec.statementcore.service.**",
+            ]
+            element = 'PACKAGE'
+            limit {
+                counter = 'INSTRUCTION'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    mapstructVersion = '1.6.3'
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.2'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'io.swagger.core.v3:swagger-annotations:2.2.22'
+    implementation 'jakarta.validation:jakarta.validation-api'
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    //jwt
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+    //for pdf generation
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'com.openhtmltopdf:openhtmltopdf-core:1.0.10'
+    implementation 'com.openhtmltopdf:openhtmltopdf-pdfbox:1.0.10'
+    implementation 'com.openhtmltopdf:openhtmltopdf-slf4j:1.0.10'
+    implementation "org.mapstruct:mapstruct:${mapstructVersion}"
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+    runtimeOnly 'org.postgresql:postgresql'
+    compileOnly 'org.projectlombok:lombok:1.18.32'
+    annotationProcessor 'org.projectlombok:lombok:1.18.32'
+    annotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
+    annotationProcessor "org.projectlombok:lombok-mapstruct-binding:0.2.0"
+    testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testCompileOnly 'org.projectlombok:lombok:1.18.32'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.32'
+}
+
+jib {
+    from {
+        image = 'eclipse-temurin:21-jre-alpine'
+    }
+    to {
+        image = "${System.getenv('ECR_REGISTRY')}/rori/${project.name}"
+        tags = [
+                project.version,
+                "dev-${System.getenv('GIT_COMMIT_SHORT') ?: 'latest'}"
+        ]
+    }
+    container {
+        jvmFlags = [
+                '-XX:+UseContainerSupport',
+                '-XX:MaxRAMPercentage=75.0',
+                '-Djava.security.egd=file:/dev/./urandom'
+        ]
+        ports = ['8080']
+        creationTime = 'USE_CURRENT_TIMESTAMP'
+    }
+    containerizingMode = 'packaged'
+}
+
+tasks.register('printBaseVersion') {
+    doLast {
+        println project.version.toString().replaceAll(/-SNAPSHOT$/, '')
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy(jacocoTestReport)
+}
+
+tasks.named('check') {
+    dependsOn jacocoTestCoverageVerification
+}
+
+openApiGenerate {
+    generatorName.set("spring")
+    inputSpec.set("$rootDir/src/main/resources/api/statement-core/statement-core-specification.yaml")
+    // Path to your OpenAPI spec file
+    def outDir = layout.buildDirectory.dir('generated-sources/openapi')
+    outputDir = outDir.get().asFile.absolutePath // Output directory for generated code
+    apiPackage.set("za.co.statement.core.api")
+    modelPackage.set("za.co.statement.core.model")
+    configOptions.set([
+            "openApiNullable": "false",
+            "interfaceOnly"  : "true",
+            "dateLibrary"    : "java8-localdatetime",
+            "useJakartaEe"   : "true",
+            "useTags"        : "true",
+            "library"        : "spring-cloud",
+            "useSpringBoot3" : "true"
+    ])
+}
+
+tasks.register('generateTransactionsClient', org.openapitools.generator.gradle.plugin.tasks.GenerateTask) {
+    generatorName = 'spring'
+    inputSpec  = "$rootDir/src/main/resources/api/transactions/transactions-specification.yaml"
+    outputDir  = "$buildDir/generated/transactions"
+    modelPackage   = 'za.co.capitec.transactions.client.model'
+    configOptions = [
+            interfaceOnly  : 'true',
+            useSpringBoot3 : 'true',
+            useJakartaEe   : 'true',
+            dateLibrary    : 'java8-localdatetime',
+            openApiNullable: 'false'
+    ]
+    globalProperties = [
+            models         : '',       // generate models only
+            modelDocs      : 'false',
+            apis           : 'false',
+            supportingFiles: 'false'
+    ]
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs += "$buildDir/generated-sources/openapi/src/main/java"
+            srcDirs += "$buildDir/generated/transactions/src/main/java"
+        }
+    }
+}
+
+tasks.compileJava.dependsOn tasks.openApiGenerate, tasks.generateTransactionsClient
